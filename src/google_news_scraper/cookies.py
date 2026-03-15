@@ -4,6 +4,7 @@
 
 import logging
 import time
+from typing import Optional
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -25,7 +26,7 @@ class UnableToRetrieveConsentCookieError(BaseException):
 class GoogleNewsCookieRetriever:
     """Class for retrieving cookies for Google News"""
 
-    def __init__(self, logger: logging.Logger | None = None) -> None:
+    def __init__(self, logger: Optional[logging.Logger] = None) -> None:
         self._logger = logger if logger else logging.getLogger(__name__)
         self._consent_button_xpath = "/html/body/c-wiz/div/div/div/div[2]/div[1]/div[3]/div[1]/div[1]/form[2]/div/div/button/span"
 
@@ -40,7 +41,7 @@ class GoogleNewsCookieRetriever:
 
     def _retrieve_consent_cookie_with_driver(
         self, driver: webdriver.Chrome
-    ) -> dict | None:
+    ) -> Optional[dict]:
         """Retrieves consent cookie from Google with selenium Chrome webdriver"""
         driver.get(google_news_scraper_settings.url)
         try:
@@ -73,12 +74,12 @@ class GoogleNewsCookieRetriever:
 
         return {"SOCS": cookie_value}
 
-    def get_consent_cookies(self) -> dict | None:
+    def get_consent_cookies(self) -> Optional[dict]:
         """
         Retrieves cookies that indicate a completed Google consent form.
 
         Returns:
-            dict | None: The retrieved consent cookies. Empty if cookie retrieval failed.
+            Optional[dict]: The retrieved consent cookies. Empty if cookie retrieval failed.
         """
         self._logger.info("Retrieving consent cookies..")
 

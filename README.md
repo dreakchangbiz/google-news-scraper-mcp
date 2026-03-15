@@ -48,11 +48,11 @@ Save this value, you'll need it for scraping the articles.
 ### Scraping 
 
 To scrape articles from your selected topic, run this command in your terminal:
-`make scrape TOPIC_ID=<your_selected_topic_id>`
+`make scrape TOPIC=<your_selected_topic_id>`
 
 With the `Business` topic ID selected before, the command should look like this:
 
-`make scrape TOPIC_ID=CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx6TVdZU0FtVnVHZ0pWVXlnQVAB`
+`make scrape TOPIC=CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx6TVdZU0FtVnVHZ0pWVXlnQVAB`
 
 After running the command, you should see this in your terminal:
 
@@ -64,6 +64,45 @@ If you open the generated CSV file, the data should look something like this:
 
 <img width="1277" alt="image" src="https://github.com/oxylabs/google-news-scraper/assets/44357929/7127198e-1aa9-468d-a6e6-b989a68085f3">
 
+You can also output JSON to stdout for programmatic usage:
+
+`poetry run python -m google_news_scraper --topic=<your_selected_topic_id> --format=json`
+
+### Scrape by search query (RSS)
+
+For automation (e.g. “every day get the last 24 hours of news about 長照”), using Google News RSS search is more reliable than parsing the HTML search UI.
+
+Example: last 24 hours for `長照` (Taiwanese locale), output JSON to stdout:
+
+`poetry run python -m google_news_scraper --query="長照" --since-hours=24 --hl=zh-TW --gl=TW --ceid="TW:zh-Hant" --format=json --output=-`
+
+## MCP (Model Context Protocol)
+
+If you're using an MCP-compatible agent/orchestrator (e.g. OpenClaw), you can run this scraper as an MCP server and call it as a tool.
+
+Install MCP extras:
+
+`poetry install -E mcp`
+
+Note: the `mcp` extra requires Python 3.10+.
+
+Run over stdio (recommended for local tool execution):
+
+`poetry run python -m google_news_scraper.mcp_server --transport=stdio`
+
+Tools exposed:
+- `google_news_topic_url(topic_id)` -> string URL
+- `google_news_scrape_topic(topic_id, limit=50)` -> JSON object with `articles`
+- `google_news_search(query, since_hours=24, when=None, limit=50, resolve_final_url=false, hl=None, gl=None, ceid=None)` -> JSON object with `articles`
+
+Example (last 24 hours for 長照, Taiwanese locale):
+
+`poetry run python -m google_news_scraper.mcp_server --transport=stdio`
+
+Then call `google_news_search` with:
+- `query="長照"`
+- `since_hours=24`
+- `hl="zh-TW"`, `gl="TW"`, `ceid="TW:zh-Hant"`
 
 ### Notes
 

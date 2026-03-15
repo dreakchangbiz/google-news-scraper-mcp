@@ -2,7 +2,7 @@
     Module for parsing Google News HTML content.
 """
 
-from typing import List
+from typing import List, Optional
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
@@ -14,7 +14,7 @@ from google_news_scraper.models import Article
 class GoogleNewsHTMLParser:
     """Class for parsing Google News HTML content."""
 
-    def _parse_article(self, article: BeautifulSoup) -> Article | None:
+    def _parse_article(self, article: BeautifulSoup) -> Optional[Article]:
         """Parses single Google News article from extracted HTML"""
         title = article.find("a", {"class": "gPFEn"})
         title_text = title.get_text(strip=True) if title else None
