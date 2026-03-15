@@ -40,6 +40,7 @@ def google_news_topic_url(topic_id: str) -> str:
 async def google_news_scrape_topic(
     topic_id: str,
     limit: int = 50,
+    resolve_final_url: bool = True,
     ctx: Context = None,  # injected by MCP runtime; not exposed to clients
 ) -> dict:
     """
@@ -73,6 +74,9 @@ async def google_news_scrape_topic(
     if limit:
         articles = articles[:limit]
 
+    if resolve_final_url:
+        await asyncio.to_thread(scraper._resolve_final_urls, articles)
+
     result = {
         "topic_id": topic_id,
         "topic_url": google_news_scraper_settings.get_url_for_topic(topic_id),
@@ -93,7 +97,7 @@ async def google_news_search(
     since_hours: int = 24,
     when: Optional[str] = None,
     limit: int = 50,
-    resolve_final_url: bool = False,
+    resolve_final_url: bool = True,
     hl: Optional[str] = None,
     gl: Optional[str] = None,
     ceid: Optional[str] = None,

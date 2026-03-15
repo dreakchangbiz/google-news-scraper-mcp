@@ -69,9 +69,9 @@ def _write_jsonl(items: list[dict[str, Any]], output_path: str) -> None:
 )
 @click.option(
     "--resolve-final-url/--no-resolve-final-url",
-    default=False,
+    default=True,
     show_default=True,
-    help="Resolve Google News RSS URLs to final publisher URLs (slower; best-effort).",
+    help="Resolve Google News URLs to final publisher URLs (slower; best-effort).",
 )
 @click.option(
     "--hl",
@@ -122,13 +122,12 @@ def main(
     if output_path in (None, ""):
         output_path = "articles.csv" if output_format == "csv" else "-"
 
-    scraper = GoogleNewsScraper(output_file=output_path if output_format == "csv" else None)
+    scraper = GoogleNewsScraper()
 
     if topic:
-        if output_format == "csv" and output_path != "-":
-            scraper.scrape(topic)
-            return
         articles = scraper.scrape_to_articles(topic)
+        if resolve_final_url:
+            scraper._resolve_final_urls(articles)
         items = [a.model_dump(mode="json") for a in articles]
         meta: dict[str, Any] = {
             "mode": "topic",

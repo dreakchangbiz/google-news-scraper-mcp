@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "google-news-scraper"
-version = "0.1.0"
+version = "0.1.1"
 description = "A tool for scraping Google News articles."
 packages = [
     { include = "google_news_scraper", from = "src" },

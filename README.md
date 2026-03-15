@@ -72,9 +72,15 @@ You can also output JSON to stdout for programmatic usage:
 
 For automation (e.g. “every day get the last 24 hours of news about 長照”), using Google News RSS search is more reliable than parsing the HTML search UI.
 
-Example: last 24 hours for `長照` (Taiwanese locale), output JSON to stdout:
+Example: last 24 hours for `長照` (Taiwanese locale), output JSON to stdout.
+
+By default, `url` is resolved to the final publisher URL. The original Google News link is kept in `google_news_url`:
 
 `poetry run python -m google_news_scraper --query="長照" --since-hours=24 --hl=zh-TW --gl=TW --ceid="TW:zh-Hant" --format=json --output=-`
+
+To keep Google News URLs without resolving:
+
+`poetry run python -m google_news_scraper --query="長照" --since-hours=24 --hl=zh-TW --gl=TW --ceid="TW:zh-Hant" --no-resolve-final-url --format=json --output=-`
 
 ## MCP (Model Context Protocol)
 
@@ -92,8 +98,8 @@ Run over stdio (recommended for local tool execution):
 
 Tools exposed:
 - `google_news_topic_url(topic_id)` -> string URL
-- `google_news_scrape_topic(topic_id, limit=50)` -> JSON object with `articles`
-- `google_news_search(query, since_hours=24, when=None, limit=50, resolve_final_url=false, hl=None, gl=None, ceid=None)` -> JSON object with `articles`
+- `google_news_scrape_topic(topic_id, limit=50, resolve_final_url=true)` -> JSON object with `articles`
+- `google_news_search(query, since_hours=24, when=None, limit=50, resolve_final_url=true, hl=None, gl=None, ceid=None)` -> JSON object with `articles`
 
 Example (last 24 hours for 長照, Taiwanese locale):
 

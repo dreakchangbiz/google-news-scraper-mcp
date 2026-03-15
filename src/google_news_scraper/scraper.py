@@ -87,7 +87,11 @@ class GoogleNewsScraper:
             raise GoogleNewsGetHTMLError from e
 
         html_content = response.text
-        return self._parser.parse(html_content)
+        articles = self._parser.parse(html_content)
+        for article in articles:
+            if article.url and not article.google_news_url:
+                article.google_news_url = article.url
+        return articles
 
     def scrape(self, topic_id: str) -> None:
         """
@@ -118,7 +122,7 @@ class GoogleNewsScraper:
         *,
         when: Optional[str] = None,
         since_hours: Optional[int] = None,
-        resolve_final_url: bool = False,
+        resolve_final_url: bool = True,
         limit: Optional[int] = 50,
         hl: Optional[str] = None,
         gl: Optional[str] = None,
@@ -147,6 +151,9 @@ class GoogleNewsScraper:
             raise GoogleNewsGetHTMLError from e
 
         articles = self._rss_parser.parse(response.text)
+        for article in articles:
+            if article.url and not article.google_news_url:
+                article.google_news_url = article.url
 
         if since_hours is not None:
             threshold = datetime.now(timezone.utc) - timedelta(hours=since_hours)
@@ -165,17 +172,95 @@ class GoogleNewsScraper:
         return articles
 
     def _resolve_final_urls(self, articles: List[Article]) -> None:
-        """Resolve Google News RSS redirect URLs to final publisher URLs (best-effort)."""
+        """
+        Resolve Google News URLs to final publisher URLs (best-effort).
+
+        Implementation:
+        1) Try `httpx` redirect-following first (fast path).
+        2) If still on a Google News URL, fall back to a headless Chrome session and
+           use `driver.current_url` after the page finishes redirecting.
+
+        Notes:
+        - The Selenium fallback can be significantly slower and requires Chrome.
+        - If resolution fails, the original Google News URL is kept in `url`.
+        """
         self._logger.info("Resolving final publisher URLs..")
+
+        def _is_google_url(url: str) -> bool:
+            return (
+                "news.google.com" in url
+                or "consent.google.com" in url
+                or "accounts.google.com" in url
+                or "google.com" in url
+            )
+
+        pending: List[Article] = []
+
         with httpx.Client(
             headers={"User-Agent": self._headers["User-Agent"]},
             follow_redirects=True,
         ) as client:
             for article in articles:
+                if not article.google_news_url and article.url:
+                    article.google_news_url = article.url
                 if not article.google_news_url:
                     continue
                 try:
                     resp = client.get(article.google_news_url, timeout=20.0)
-                    article.url = str(resp.url)
+                    final_url = str(resp.url)
+                    if final_url and not _is_google_url(final_url):
+                        article.url = final_url
+                    else:
+                        pending.append(article)
+                except Exception:
+                    pending.append(article)
+
+        if not pending:
+            return
+
+        try:
+            from selenium import webdriver
+            from selenium.common.exceptions import TimeoutException
+            from selenium.webdriver.chrome.options import Options
+            from selenium.webdriver.chrome.service import Service
+            from selenium.webdriver.support.ui import WebDriverWait
+            from webdriver_manager.chrome import ChromeDriverManager
+        except Exception:
+            # Selenium not available; keep best-effort results from httpx.
+            return
+
+        chrome_options = Options()
+        chrome_options.add_argument("--headless=new")
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
+
+        try:
+            driver = webdriver.Chrome(
+                service=Service(ChromeDriverManager().install()),
+                options=chrome_options,
+            )
+        except Exception:
+            return
+
+        try:
+            for article in pending:
+                if not article.google_news_url:
+                    continue
+                try:
+                    driver.get(article.google_news_url)
+                    try:
+                        WebDriverWait(driver, 10).until(
+                            lambda d: not _is_google_url(d.current_url)
+                        )
+                    except TimeoutException:
+                        pass
+                    final_url = driver.current_url
+                    if final_url and not _is_google_url(final_url):
+                        article.url = final_url
                 except Exception:
                     continue
+        finally:
+            try:
+                driver.quit()
+            except Exception:
+                pass
